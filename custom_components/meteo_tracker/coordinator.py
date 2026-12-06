@@ -77,7 +77,7 @@ class MeteoTrackerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.entry = entry
         self.client = client
         self.trackers = trackers
-        # How many distinct places the last cycle actually paid for. People
+        # How many distinct places the last cycle attempted to fetch. People
         # standing together share one fetch, so this is below the tracker count
         # whenever a household is at home — and it is what the call budget rides
         # on, which is why the options screen reads it rather than guessing.
@@ -85,9 +85,10 @@ class MeteoTrackerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         result: dict[str, Any] = {}
-        # Cache responses per rounded coordinate so two people standing together
-        # only cost one One Call request.
-        cache: dict[tuple[float, float], dict[str, Any]] = {}
+        # Cache successes and failures per rounded coordinate for this cycle only.
+        # Co-located trackers share one fetch even when it fails.
+        cache: dict[tuple[float, float], dict[str, Any] | OpenWeatherError] = {}
+        failures: list[tuple[str, OpenWeatherError]] = []
         successes = 0
         coordful = 0
         last_error: Exception | None = None
@@ -124,14 +125,18 @@ class MeteoTrackerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     raise ConfigEntryAuthFailed(str(err)) from err
                 except OpenWeatherError as err:
                     last_error = err
-                    _LOGGER.warning("Weather fetch failed for %s: %s", name, err)
-                    result[tracker_id] = {
-                        "name": name,
-                        "available": False,
-                        "latitude": lat,
-                        "longitude": lon,
-                    }
-                    continue
+                    cache[key] = err
+
+            cached = cache[key]
+            if isinstance(cached, OpenWeatherError):
+                failures.append((name, cached))
+                result[tracker_id] = {
+                    "name": name,
+                    "available": False,
+                    "latitude": lat,
+                    "longitude": lon,
+                }
+                continue
 
             successes += 1
             result[tracker_id] = {
@@ -139,14 +144,20 @@ class MeteoTrackerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "available": True,
                 "latitude": lat,
                 "longitude": lon,
-                **cache[key],
+                **cached,
             }
 
+        # Count attempted locations, including failures, for the budget estimate.
         self.location_count = len(cache)
 
         # Only fail the whole coordinator when every coordful tracker errored,
         # so a single flaky location degrades gracefully instead of blanking all.
         if coordful and successes == 0 and last_error is not None:
             raise UpdateFailed(str(last_error))
+
+        # A complete failure is logged by DataUpdateCoordinator itself. Only
+        # report individual tracker failures when the refresh otherwise succeeds.
+        for name, err in failures:
+            _LOGGER.warning("Weather fetch failed for %s: %s", name, err)
 
         return {"trackers": result}
