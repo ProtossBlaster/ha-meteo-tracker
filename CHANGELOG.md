@@ -10,6 +10,23 @@ latest released git tag (`vX.Y.Z`).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-06
+
+Release notes: [v0.3.3](docs/releases/v0.3.3.md).
+
+### Fixed
+- **Every place failing** (reported and fixed by @minimicro34 in #12 and #13): when the
+  weather request fails for every tracked person, only Home Assistant's own message for
+  the failed refresh is logged, not one warning per person on top of it. A partial
+  failure still warns for each person concerned.
+- **People in the same place**: a failed request is remembered for its rounded
+  coordinates during one refresh and not repeated; the next refresh tries again. The
+  place counts in the options screen's daily call table.
+
+### Tests
+- Complete and partial failures, shared places, retry, rejected key, air pollution
+  failures and trackers without coordinates.
+
 ## [0.3.2] - 2026-10-30
 
 Release notes: [v0.3.2](docs/releases/v0.3.2.md).
@@ -244,7 +261,7 @@ Initial release. 🎉
 - **Diagnostics** download with the API key and exact coordinates redacted.
 - App **icon** and CI (HACS + hassfest + unit tests).
 
-[Unreleased]: https://github.com/ProtossBlaster/ha-meteo-tracker/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/ProtossBlaster/ha-meteo-tracker/compare/v0.3.3...HEAD
 [0.1.3]: https://github.com/ProtossBlaster/ha-meteo-tracker/releases/tag/v0.1.3
 [0.1.2]: https://github.com/ProtossBlaster/ha-meteo-tracker/releases/tag/v0.1.2
 [0.1.1]: https://github.com/ProtossBlaster/ha-meteo-tracker/releases/tag/v0.1.1

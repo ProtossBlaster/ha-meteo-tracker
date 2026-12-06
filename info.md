@@ -1,5 +1,10 @@
 # Meteo Tracker
 
+**v0.3.3:** when the weather request fails for every tracked person, Home Assistant
+logs the failed refresh once instead of one warning per person on top of it; a
+failed request is not repeated for people in the same place during one refresh. See the
+[release notes](https://github.com/ProtossBlaster/ha-meteo-tracker/blob/v0.3.3/docs/releases/v0.3.3.md).
+
 **v0.3.2:** on One Call 4.0, a forecast timeline that keeps failing (for example a
 daily forecast timing out) logs one warning, then debug messages, and an info
 message when it recovers, instead of a warning on every refresh. See the
